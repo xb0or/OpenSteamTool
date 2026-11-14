@@ -29,10 +29,11 @@ namespace {
         AppId_t appId = static_cast<AppId_t>(pGameID->AppID(true));
         const char* cmdLine = VehCommon::GetArg<const char*>(ctx, 3);
 
-        // SteamStub wrapped executables cannot start without a valid ownership
-        // ticket; unpack them before the process is created.
+        // SteamStub wrapped executables are left packed on the first attempt:
+        // the legacy ticket handler usually covers them. A watchdog unpacks the
+        // image only when the process dies before it can run.
         const char* exePath = VehCommon::GetArg<const char*>(ctx, 2);
-        if (exePath && *exePath) SteamStub::UnpackIfNeeded(exePath);
+        if (exePath && *exePath) SteamStub::PrepareForLaunch(exePath);
 
         if (LuaConfig::HasDepot(appId) && cmdLine && strstr(cmdLine, "-onlinefix")) 
         {

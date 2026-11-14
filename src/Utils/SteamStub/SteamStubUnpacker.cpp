@@ -3,9 +3,15 @@
 #include "Utils/Logging/Log.h"
 
 #include <windows.h>
+#include <tlhelp32.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <fstream>
+#include <mutex>
+#include <set>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -18,6 +24,25 @@ namespace {
     std::string DirectoryOf(const std::string& path) {
         const size_t pos = path.find_last_of("\\/");
         return pos == std::string::npos ? std::string() : path.substr(0, pos);
+    }
+
+    std::string Normalize(const std::string& path) {
+        std::string out = path;
+        std::transform(out.begin(), out.end(), out.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        std::replace(out.begin(), out.end(), '/', '\\');
+        return out;
+    }
+
+    std::string ToUtf8(const std::wstring& text) {
+        if (text.empty()) return {};
+        const int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+                                             nullptr, 0, nullptr, nullptr);
+        if (size <= 0) return {};
+        std::string out(static_cast<size_t>(size), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
+                            out.data(), size, nullptr, nullptr);
+        return out;
     }
 
     bool ReadSectionNames(const std::string& exePath, std::vector<std::string>& names) {
@@ -78,10 +103,76 @@ namespace {
             return false;
         }
         if (exitCode != 0) {
-            LOG_MISC_WARN("SteamStub: Steamless exited with {} on {}", exitCode, exePath);
+            LOG_MISC_WARN("SteamStub: Steamless exited with {} on {}", exePath, exitCode);
             return false;
         }
         return true;
+    }
+
+    std::mutex          g_watchMutex;
+    std::set<std::string> g_watched;   // normalized exe paths under watch
+
+    bool IsProcessRunning(const std::string& exePath) {
+        const std::string target = Normalize(exePath);
+
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == INVALID_HANDLE_VALUE) return false;
+
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof(entry);
+
+        bool found = false;
+        if (Process32FirstW(snapshot, &entry)) {
+            do {
+                HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
+                if (!process) continue;
+
+                wchar_t buffer[MAX_PATH * 2]{};
+                DWORD size = static_cast<DWORD>(sizeof(buffer) / sizeof(buffer[0]));
+                if (QueryFullProcessImageNameW(process, 0, buffer, &size)) {
+                    if (Normalize(ToUtf8(std::wstring(buffer, size))) == target) found = true;
+                }
+                CloseHandle(process);
+                if (found) break;
+            } while (Process32NextW(snapshot, &entry));
+        }
+        CloseHandle(snapshot);
+        return found;
+    }
+
+    // A `.bind` stub that rejects the forged ticket exits within a few seconds.
+    // A process that is still alive after kAliveMs is a real session, so it is
+    // left packed; only a short-lived process triggers the unpack fallback.
+    void WatchProcess(const std::string& exePath) {
+        constexpr int kPollMs    = 500;
+        constexpr int kAliveMs   = 20000;
+        constexpr int kTimeoutMs = 60000;   // process never appeared
+
+        bool seen = false;
+        bool died = false;
+        int aliveMs = 0;
+
+        for (int elapsed = 0; elapsed < kTimeoutMs; elapsed += kPollMs) {
+            Sleep(kPollMs);
+            if (IsProcessRunning(exePath)) {
+                seen = true;
+                aliveMs += kPollMs;
+                if (aliveMs >= kAliveMs) break;
+            } else if (seen) {
+                died = true;
+                break;
+            }
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(g_watchMutex);
+            g_watched.erase(Normalize(exePath));
+        }
+
+        if (!seen || !died) return;
+
+        LOG_MISC_WARN("SteamStub: {} exited before running, unpacking for the next launch", exePath);
+        SteamStub::UnpackIfNeeded(exePath);
     }
 
 } // namespace
@@ -136,6 +227,18 @@ namespace SteamStub {
 
         LOG_MISC_INFO("SteamStub: unpacked {} (backup: {})", exePath, backupPath);
         return true;
+    }
+
+    void PrepareForLaunch(const std::string& exePath) {
+        if (!IsPacked(exePath)) return;
+
+        {
+            std::lock_guard<std::mutex> lock(g_watchMutex);
+            if (!g_watched.insert(Normalize(exePath)).second) return;
+        }
+
+        LOG_MISC_INFO("SteamStub: {} is packed, trying the ticket path first", exePath);
+        std::thread(WatchProcess, exePath).detach();
     }
 
 } // namespace SteamStub
