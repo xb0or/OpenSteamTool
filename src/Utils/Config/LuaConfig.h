@@ -14,6 +14,10 @@ namespace LuaConfig{
     void MarkOwned(AppId_t appId);
     std::vector<AppId_t> GetAllDepotIds();
     std::vector<uint8> GetDecryptionKey(AppId_t appId);
+    // Inject a depot decryption key captured at runtime (e.g. from a
+    // CMsgClientGetDepotDecryptionKeyResponse). Accepts the same 64-char
+    // hex format as the Lua setdepotkey() helper; empty input is ignored.
+    void AddDecryptionKey(AppId_t DepotId, const std::string& hexKey);
     uint64_t GetAccessToken(AppId_t appId);
     uint64_t GetStatSteamId(AppId_t appId);
     bool pinApp(AppId_t appId);

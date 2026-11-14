@@ -209,9 +209,10 @@ using KeyValuesSystemSteam_t = IKeyValuesSystem* (*)();
 struct CNetPacket
 {
 	HCONNECTION m_hConnection;
-	uint8* m_pubData;
-	uint32 m_cubData;
-	int32 m_cRef;
+	uint64      m_unk08;         // +0x08 — present in 2026-11 client, unused
+	uint8*      m_pubData;       // +0x10
+	uint32      m_cubData;       // +0x18
+	int32       m_cRef;
 	uint8* m_pubNetworkBuffer;
 	CNetPacket* m_pNext;
 };

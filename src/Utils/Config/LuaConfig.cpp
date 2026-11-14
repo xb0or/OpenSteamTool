@@ -486,6 +486,17 @@ namespace LuaConfig{
         return DepotIds;
     }
 
+    void AddDecryptionKey(AppId_t DepotId, const std::string& hexKey) {
+        // Mirror the Lua setdepotkey() validation: only full 32-byte keys
+        // (64 hex chars) are stored. Non-empty keys win over previous ones.
+        if (hexKey.size() != 64) {
+            LOG_DECRYPTIONKEY_WARN("AddDecryptionKey: ignored invalid key for depot {} ({} chars)",
+                                   DepotId, hexKey.size());
+            return;
+        }
+        DepotKeySet[DepotId] = hexKey;
+    }
+
     std::vector<uint8> GetDecryptionKey(AppId_t DepotId) {
         std::vector<uint8> keyBytes;
         if (DepotKeySet.count(DepotId)) {

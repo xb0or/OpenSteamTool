@@ -19,6 +19,14 @@ set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# Source files are UTF-8 (they contain non-ASCII comments/strings). On
+# CJK-locale systems MSVC defaults to the ANSI code page (e.g. 936) and
+# misreads them, breaking string literals and comments. Force /utf-8 for
+# MSVC so behavior is identical on every locale.
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 
 if(NOT WIN32)
     message(STATUS "OpenSteamTool: no targets on non-Windows platforms; skipping.")
@@ -116,6 +124,7 @@ add_library(OpenSteamTool SHARED
     Utils/SteamMetadata/RemoteToml.cpp
     Utils/SteamMetadata/StatsClient.cpp
     Utils/SteamMetadata/SteamDiagnostics.cpp
+    Utils/SteamStub/SteamStubUnpacker.cpp
 
     # Pipe subsystem: generic handshake registry + ProcessInspector core, plus
     # self-contained features that own their primitives.
@@ -181,4 +190,14 @@ add_library(dwmapi SHARED
 add_library(xinput1_4 SHARED
     xinput1_4/xinput1_4.cpp
     xinput1_4/xinput1_4.def
+)
+
+# ---------------------------------------------------------------------------
+# version.dll hijack — loader DLL placed alongside Steam. Current steam.exe
+# builds import VerQueryValueW from VERSION.dll (dwmapi.dll is no longer
+# imported), so this proxy is the one that actually triggers.
+# ---------------------------------------------------------------------------
+add_library(version SHARED
+    version/version.cpp
+    version/version.def
 )

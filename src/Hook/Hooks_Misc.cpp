@@ -1,6 +1,7 @@
 #include "Hooks_Misc.h"
 #include "HookMacros.h"
 #include "Utils/HookSupport/VehCommon.h"
+#include "Utils/SteamStub/SteamStubUnpacker.h"
 #include "dllmain.h"
 
 namespace {
@@ -27,6 +28,11 @@ namespace {
         CGameID* pGameID = VehCommon::GetArg<CGameID*>(ctx, 5);
         AppId_t appId = static_cast<AppId_t>(pGameID->AppID(true));
         const char* cmdLine = VehCommon::GetArg<const char*>(ctx, 3);
+
+        // SteamStub wrapped executables cannot start without a valid ownership
+        // ticket; unpack them before the process is created.
+        const char* exePath = VehCommon::GetArg<const char*>(ctx, 2);
+        if (exePath && *exePath) SteamStub::UnpackIfNeeded(exePath);
 
         if (LuaConfig::HasDepot(appId) && cmdLine && strstr(cmdLine, "-onlinefix")) 
         {

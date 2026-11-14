@@ -74,8 +74,12 @@ namespace {
         if (!request.ok()) return dispatch;
         if (request.command() != EIPCCommand::InterfaceCall) return dispatch;
 
-        // Ignore calls when appId is not resolved or not in Lua config
-        if (!LuaConfig::HasDepot(Hooks_Misc::ResolveAppId())) return dispatch;
+        // ResolveAppId() reads the app id of the active game pipe. During the
+        // launch phase (ownership ticket update runs before the game pipe
+        // exists) it reports an unrelated internal id, so it cannot gate this
+        // dispatch. Only skip interception when no Lua config is loaded at
+        // all; each handler validates the app id from the message.
+        if (LuaConfig::GetAllDepotIds().empty()) return dispatch;
 
         // Parse out the interface call header to find the handler
         IPCMessages::IPCInterfaceCall call{request.body()};

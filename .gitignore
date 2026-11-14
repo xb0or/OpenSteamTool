@@ -1,6 +1,16 @@
 # Build output
 build/
+build-msvc/
+build-log/
+build-log2/
+build-ninja/
 .deps/
+out/
+out_dll/
+
+# Python
+__pycache__/
+*.pyc
 
 # Visual Studio
 *.user

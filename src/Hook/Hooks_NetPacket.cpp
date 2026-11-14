@@ -4,6 +4,7 @@
 #include "HookMacros.h"
 #include "dllmain.h"
 #include "Utils/Tickets/AppTicket.h"
+#include "Utils/Config/LuaConfig.h"
 #include "Utils/Support/FnvHash.h"
 #include "Utils/CloudRedirect/CloudRedirectHost.h"
 #include <chrono>
@@ -551,6 +552,31 @@ namespace Hooks_NetPacket_Manifest {
             future = it->second;
             g_CodeFutures.erase(it); // Always clean up immediately
         }
+
+        // If Valve's own response already carries a valid manifest_request_code,
+        // keep it — a third-party code (e.g. from the Lua provider) may be
+        // rejected by the CDN (HTTP 401). Only inject when the server could
+        // not provide a code.
+        CContentServerDirectory_GetManifestRequestCode_Response origResp;
+        if (pBody && cbBody > 0 && origResp.ParseFromArray(pBody, cbBody)) {
+            if (origResp.has_manifest_request_code() && origResp.manifest_request_code() != 0) {
+                LOG_MANIFEST_DEBUG("GetManifestRequestCode recv: server returned code={}, keeping original response",
+                                   origResp.manifest_request_code());
+                return;
+            }
+        }
+        // Diagnostic: log what Valve actually answered so we can see why no
+        // code is available (k_EResultNoLicense, access denied, empty body...).
+        {
+            std::string hex;
+            constexpr size_t kDiagLen = 96;
+            const size_t n = std::min<size_t>(cbBody, kDiagLen);
+            for (size_t i = 0; i < n; ++i)
+                hex += "0123456789abcdef"[pBody[i] >> 4], hex += "0123456789abcdef"[pBody[i] & 0xF];
+            LOG_MANIFEST_WARN("GetManifestRequestCode recv: server response has no code (hdr.eresult={}, cbBody={}, body_hex={})",
+                              hdr.eresult(), cbBody, hex);
+        }
+
         // Wait up to kMaxWaitSeconds seconds for the HTTP fetch to complete
         auto status = future.wait_for(std::chrono::seconds(kMaxWaitSeconds));
         if (status != std::future_status::ready) {
@@ -1230,6 +1256,69 @@ namespace {
         }
     }
 
+    // ── Depot decryption key capture (EMsg 5439) ────────────────────
+    // Minimal readers for CMsgClientGetDepotDecryptionKeyResponse:
+    //   field 1: eresult               (varint, ignored)
+    //   field 2: depot_id              (varint)
+    //   field 3: depot_encryption_key  (length-delimited bytes)
+    // Keys captured from a real CM response are injected into LuaConfig so
+    // the ConfigStore hook can serve them on the next download attempt,
+    // without adding them to Lua configuration by hand.
+
+    static bool FindBytesField(const uint8* d, uint32 size, uint32 target, std::vector<uint8>& out) {
+        uint32 pos = 0;
+        while (pos < size) {
+            uint64 tag;
+            if (!Hooks_NetPacket_Cloud::ReadVarint(d, size, pos, tag)) return false;
+            const uint32 field    = static_cast<uint32>(tag >> 3);
+            const uint32 wireType = static_cast<uint32>(tag & 7);
+            if (field == target && wireType == 2) {
+                uint64 len;
+                if (!Hooks_NetPacket_Cloud::ReadVarint(d, size, pos, len)) return false;
+                if (pos + len > size) return false;
+                out.assign(d + pos, d + pos + static_cast<size_t>(len));
+                return true;
+            }
+            switch (wireType) {
+            case 0: { uint64 tmp; if (!Hooks_NetPacket_Cloud::ReadVarint(d, size, pos, tmp)) return false; break; }
+            case 1: if (pos + 8 > size) return false; pos += 8; break;
+            case 5: if (pos + 4 > size) return false; pos += 4; break;
+            case 2: {
+                uint64 len;
+                if (!Hooks_NetPacket_Cloud::ReadVarint(d, size, pos, len)) return false;
+                if (pos + len > size) return false;
+                pos += static_cast<uint32>(len);
+                break;
+            }
+            default: return false;   // groups (3/4) — bail
+            }
+        }
+        return false;
+    }
+
+    void HandleRecv_GetDepotDecryptionKeyResponse(const uint8* pBody, uint32 cbBody)
+    {
+        uint64 depotId = 0;
+        std::vector<uint8> key;
+        if (!Hooks_NetPacket_Cloud::FindVarintField(pBody, cbBody, 2, depotId) ||
+            !FindBytesField(pBody, cbBody, 3, key) || key.empty()) {
+            LOG_NETPACKET_DEBUG("GetDepotDecryptionKeyResponse: no usable key (depot {}, {} bytes)",
+                                depotId, key.size());
+            return;
+        }
+
+        static constexpr char kHex[] = "0123456789abcdef";
+        std::string hex;
+        hex.reserve(key.size() * 2);
+        for (const uint8 c : key) {
+            hex += kHex[c >> 4];
+            hex += kHex[c & 0xF];
+        }
+        LuaConfig::AddDecryptionKey(static_cast<AppId_t>(depotId), hex);
+        LOG_DECRYPTIONKEY_INFO("Captured depot decryption key for depot {} ({} bytes)",
+                               depotId, key.size());
+    }
+
     void RecvJob(EMsg eMsg, const uint8* pBody, uint32 cbBody,
                  const uint8* pHdr, uint32 cbHdr)
     {
@@ -1260,6 +1349,10 @@ namespace {
         case k_EMsgClientGetUserStatsResponse:     // 819
             g_NeedReplaceBody = Hooks_NetPacket_UserStats::HandleRecv_ClientGetUserStatsResponse(
                 pBody, cbBody);
+            return;
+
+        case k_EMsgClientGetDepotDecryptionKeyResponse:     // 5439
+            HandleRecv_GetDepotDecryptionKeyResponse(pBody, cbBody);
             return;
 
         case k_EMsgClientSharedLibraryStopPlaying:     // 9406
