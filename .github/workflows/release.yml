@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. v1.2.3). The tag is created if it does not exist."
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            version="${{ github.event.inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$version" ]; then
+            echo "no version resolved" >&2
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "Building $version"
+
+      - name: Configure
+        run: >
+          cmake -S src -B build -G "Ninja Multi-Config"
+          -DOPENSTEAMTOOL_VERSION="${{ steps.version.outputs.value }}"
+
+      - name: Build Release
+        run: cmake --build build --config Release
+
+      - name: Build extract_tickets
+        run: cmake --build build --config Release --target extract_tickets
+
+      - name: Stage package
+        id: package
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.value }}"
+          $dist = "dist"
+          New-Item -ItemType Directory -Path $dist -Force | Out-Null
+
+          foreach ($dll in @("OpenSteamTool.dll", "dwmapi.dll", "xinput1_4.dll", "version.dll")) {
+            $src = Join-Path "build/Release" $dll
+            if (-not (Test-Path $src)) { throw "missing build output: $src" }
+            Copy-Item -LiteralPath $src -Destination $dist
+          }
+
+          $tools = "build/tools/Release"
+          if (Test-Path $tools) {
+            New-Item -ItemType Directory -Path (Join-Path $dist "tools") -Force | Out-Null
+            Copy-Item -Path (Join-Path $tools "*") -Destination (Join-Path $dist "tools") -Recurse -Force
+          }
+
+          $zip = "OpenSteamTool-$version-win64.zip"
+          Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $zip -Force
+
+          foreach ($f in Get-ChildItem $dist -Recurse -File) {
+            Write-Host ("  {0}  {1} bytes" -f $f.FullName.Substring((Get-Location).Path.Length + 1), $f.Length)
+          }
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenSteamTool-${{ steps.version.outputs.value }}
+          path: dist/
+          retention-days: 30
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.value }}
+          name: ${{ steps.version.outputs.value }}
+          generate_release_notes: true
+          files: ${{ steps.package.outputs.zip }}
+          body: |
+            ## Installation
+
+            1. Close Steam completely.
+            2. Copy `OpenSteamTool.dll`, `version.dll`, `dwmapi.dll` and `xinput1_4.dll`
+               into the Steam root directory (for example `C:\Program Files (x86)\Steam`).
+            3. Put Lua scripts under `<Steam>\config\lua\` (**not** `config\stplug-in`).
+            4. Start Steam. The first run writes `<Steam>\opensteamtool.toml`; edit it and
+               restart Steam to change settings.
+
+            `version.dll` is the loader that current `steam.exe` builds actually import;
+            `dwmapi.dll` and `xinput1_4.dll` remain as fallbacks for older builds.
+
+            `tools\extract_tickets.exe` dumps the `AppTicket` / `ETicket` hex strings used
+            by `setAppTicket()` / `setETicket()`.
+
+            Release builds have logging compiled out. Build the Debug configuration
+            yourself if you need `<Steam>\opensteamtool\*.log`.

@@ -4,9 +4,11 @@ build-msvc/
 build-log/
 build-log2/
 build-ninja/
+build-ci/
 .deps/
 out/
 out_dll/
+dist/
 
 # Python
 __pycache__/
