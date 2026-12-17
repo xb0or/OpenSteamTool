@@ -63,6 +63,15 @@ namespace {
         return result;
     }
 
+    HOOK_FUNC(CheckDepotOwnership, bool, void* pUser, uint32 depotId, uint32 appId) {
+        const bool result = oCheckDepotOwnership(pUser, depotId, appId);
+        if (!result && LuaConfig::HasDepot(depotId, false)) {
+            LOG_MANIFEST_DEBUG("CheckDepotOwnership: allowing configured depot {} for AppId {}", depotId, appId);
+            return true;
+        }
+        return result;
+    }
+
 } // anonymous namespace
 
 namespace Hooks_Manifest {
@@ -70,12 +79,14 @@ namespace Hooks_Manifest {
     void Install() {
         HOOK_BEGIN();
         INSTALL_HOOK_C(BuildDepotDependency);
+        INSTALL_HOOK_C(CheckDepotOwnership);
         HOOK_END();
     }
 
     void Uninstall() {
         UNHOOK_BEGIN();
         UNINSTALL_HOOK(BuildDepotDependency);
+        UNINSTALL_HOOK(CheckDepotOwnership);
         UNHOOK_END();
     }
 }

@@ -1,0 +1,105 @@
+LIBRARY "dwmapi"
+EXPORTS
+    DllCanUnloadNow @111
+    DllGetClassObject @115
+    DwmAttachMilContent @116
+    DwmDefWindowProc @117
+    DwmDetachMilContent @118
+    DwmEnableBlurBehindWindow @119
+    DwmEnableComposition @102
+    DwmEnableMMCSS @120
+    DwmExtendFrameIntoClientArea @121
+    DwmFlush @122
+    DwmGetColorizationColor @123
+    DwmGetCompositionTimingInfo @125
+    DwmGetGraphicsStreamClient @126
+    DwmGetGraphicsStreamTransformHint @129
+    DwmGetTransportAttributes @130
+    DwmGetUnmetTabRequirements @133
+    DwmGetWindowAttribute @134
+    DwmInvalidateIconicBitmaps @149
+    DwmIsCompositionEnabled @188
+    DwmModifyPreviousDxFrameDuration @189
+    DwmQueryThumbnailSourceSize @190
+    DwmRegisterThumbnail @191
+    DwmRenderGesture @192
+    DwmSetDxFrameDuration @193
+    DwmSetIconicLivePreviewBitmap @194
+    DwmSetIconicThumbnail @195
+    DwmSetPresentParameters @196
+    DwmSetWindowAttribute @197
+    DwmShowContact @198
+    DwmTetherContact @199
+    DwmTetherTextContact @156
+    DwmTransitionOwnedWindow @200
+    DwmUnregisterThumbnail @201
+    DwmUpdateThumbnailProperties @202
+    DwmpAllocateSecurityDescriptor @136
+    DwmpDxGetWindowSharedSurface @100
+    DwmpDxUpdateWindowSharedSurface @101
+    DwmpDxgiIsThreadDesktopComposited @128
+    DwmpEnableDDASupport @143
+    DwmpFreeSecurityDescriptor @137
+    DwmpGetColorizationParameters @127
+    DwmpRenderFlick @135
+    DwmpSetColorizationParameters @131
+    DwmpUpdateProxyWindowForCapture @183
+    DwmOrdinalStub103 @103 NONAME
+    DwmOrdinalStub104 @104 NONAME
+    DwmOrdinalStub105 @105 NONAME
+    DwmOrdinalStub106 @106 NONAME
+    DwmOrdinalStub107 @107 NONAME
+    DwmOrdinalStub108 @108 NONAME
+    DwmOrdinalStub109 @109 NONAME
+    DwmOrdinalStub110 @110 NONAME
+    DwmOrdinalStub112 @112 NONAME
+    DwmOrdinalStub113 @113 NONAME
+    DwmOrdinalStub114 @114 NONAME
+    DwmOrdinalStub124 @124 NONAME
+    DwmOrdinalStub132 @132 NONAME
+    DwmOrdinalStub138 @138 NONAME
+    DwmOrdinalStub139 @139 NONAME
+    DwmOrdinalStub140 @140 NONAME
+    DwmOrdinalStub141 @141 NONAME
+    DwmOrdinalStub142 @142 NONAME
+    DwmOrdinalStub144 @144 NONAME
+    DwmOrdinalStub145 @145 NONAME
+    DwmOrdinalStub146 @146 NONAME
+    DwmOrdinalStub147 @147 NONAME
+    DwmOrdinalStub148 @148 NONAME
+    DwmOrdinalStub150 @150 NONAME
+    DwmOrdinalStub151 @151 NONAME
+    DwmOrdinalStub152 @152 NONAME
+    DwmOrdinalStub153 @153 NONAME
+    DwmOrdinalStub154 @154 NONAME
+    DwmOrdinalStub155 @155 NONAME
+    DwmOrdinalStub157 @157 NONAME
+    DwmOrdinalStub158 @158 NONAME
+    DwmOrdinalStub159 @159 NONAME
+    DwmOrdinalStub160 @160 NONAME
+    DwmOrdinalStub161 @161 NONAME
+    DwmOrdinalStub162 @162 NONAME
+    DwmOrdinalStub163 @163 NONAME
+    DwmOrdinalStub164 @164 NONAME
+    DwmOrdinalStub165 @165 NONAME
+    DwmOrdinalStub166 @166 NONAME
+    DwmOrdinalStub167 @167 NONAME
+    DwmOrdinalStub168 @168 NONAME
+    DwmOrdinalStub169 @169 NONAME
+    DwmOrdinalStub170 @170 NONAME
+    DwmOrdinalStub171 @171 NONAME
+    DwmOrdinalStub172 @172 NONAME
+    DwmOrdinalStub173 @173 NONAME
+    DwmOrdinalStub174 @174 NONAME
+    DwmOrdinalStub175 @175 NONAME
+    DwmOrdinalStub176 @176 NONAME
+    DwmOrdinalStub177 @177 NONAME
+    DwmOrdinalStub178 @178 NONAME
+    DwmOrdinalStub179 @179 NONAME
+    DwmOrdinalStub180 @180 NONAME
+    DwmOrdinalStub181 @181 NONAME
+    DwmOrdinalStub182 @182 NONAME
+    DwmOrdinalStub184 @184 NONAME
+    DwmOrdinalStub185 @185 NONAME
+    DwmOrdinalStub186 @186 NONAME
+    DwmOrdinalStub187 @187 NONAME

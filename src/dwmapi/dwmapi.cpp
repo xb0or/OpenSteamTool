@@ -1,117 +1,164 @@
-// dwmapi.dll HiJack Project
-
 #include <windows.h>
 #include <cstring>
 
+static HMODULE g_realDwm = nullptr;
 
-#pragma comment(linker, "/EXPORT:DllCanUnloadNow=DWMAPI.DllCanUnloadNow,@111")
-#pragma comment(linker, "/EXPORT:DllGetClassObject=DWMAPI.DllGetClassObject,@115")
-#pragma comment(linker, "/EXPORT:DwmAttachMilContent=DWMAPI.DwmAttachMilContent,@116")
-#pragma comment(linker, "/EXPORT:DwmDefWindowProc=DWMAPI.DwmDefWindowProc,@117")
-#pragma comment(linker, "/EXPORT:DwmDetachMilContent=DWMAPI.DwmDetachMilContent,@118")
-#pragma comment(linker, "/EXPORT:DwmEnableBlurBehindWindow=DWMAPI.DwmEnableBlurBehindWindow,@119")
-#pragma comment(linker, "/EXPORT:DwmEnableComposition=DWMAPI.DwmEnableComposition,@102")
-#pragma comment(linker, "/EXPORT:DwmEnableMMCSS=DWMAPI.DwmEnableMMCSS,@120")
-#pragma comment(linker, "/EXPORT:DwmExtendFrameIntoClientArea=DWMAPI.DwmExtendFrameIntoClientArea,@121")
-#pragma comment(linker, "/EXPORT:DwmFlush=DWMAPI.DwmFlush,@122")
-#pragma comment(linker, "/EXPORT:DwmGetColorizationColor=DWMAPI.DwmGetColorizationColor,@123")
-#pragma comment(linker, "/EXPORT:DwmGetCompositionTimingInfo=DWMAPI.DwmGetCompositionTimingInfo,@125")
-#pragma comment(linker, "/EXPORT:DwmGetGraphicsStreamClient=DWMAPI.DwmGetGraphicsStreamClient,@126")
-#pragma comment(linker, "/EXPORT:DwmGetGraphicsStreamTransformHint=DWMAPI.DwmGetGraphicsStreamTransformHint,@129")
-#pragma comment(linker, "/EXPORT:DwmGetTransportAttributes=DWMAPI.DwmGetTransportAttributes,@130")
-#pragma comment(linker, "/EXPORT:DwmGetUnmetTabRequirements=DWMAPI.DwmGetUnmetTabRequirements,@133")
-#pragma comment(linker, "/EXPORT:DwmGetWindowAttribute=DWMAPI.DwmGetWindowAttribute,@134")
-#pragma comment(linker, "/EXPORT:DwmInvalidateIconicBitmaps=DWMAPI.DwmInvalidateIconicBitmaps,@149")
-#pragma comment(linker, "/EXPORT:DwmIsCompositionEnabled=DWMAPI.DwmIsCompositionEnabled,@188")
-#pragma comment(linker, "/EXPORT:DwmModifyPreviousDxFrameDuration=DWMAPI.DwmModifyPreviousDxFrameDuration,@189")
-#pragma comment(linker, "/EXPORT:DwmQueryThumbnailSourceSize=DWMAPI.DwmQueryThumbnailSourceSize,@190")
-#pragma comment(linker, "/EXPORT:DwmRegisterThumbnail=DWMAPI.DwmRegisterThumbnail,@191")
-#pragma comment(linker, "/EXPORT:DwmRenderGesture=DWMAPI.DwmRenderGesture,@192")
-#pragma comment(linker, "/EXPORT:DwmSetDxFrameDuration=DWMAPI.DwmSetDxFrameDuration,@193")
-#pragma comment(linker, "/EXPORT:DwmSetIconicLivePreviewBitmap=DWMAPI.DwmSetIconicLivePreviewBitmap,@194")
-#pragma comment(linker, "/EXPORT:DwmSetIconicThumbnail=DWMAPI.DwmSetIconicThumbnail,@195")
-#pragma comment(linker, "/EXPORT:DwmSetPresentParameters=DWMAPI.DwmSetPresentParameters,@196")
-#pragma comment(linker, "/EXPORT:DwmSetWindowAttribute=DWMAPI.DwmSetWindowAttribute,@197")
-#pragma comment(linker, "/EXPORT:DwmShowContact=DWMAPI.DwmShowContact,@198")
-#pragma comment(linker, "/EXPORT:DwmTetherContact=DWMAPI.DwmTetherContact,@199")
-#pragma comment(linker, "/EXPORT:DwmTetherTextContact=DWMAPI.DwmTetherTextContact,@156")
-#pragma comment(linker, "/EXPORT:DwmTransitionOwnedWindow=DWMAPI.DwmTransitionOwnedWindow,@200")
-#pragma comment(linker, "/EXPORT:DwmUnregisterThumbnail=DWMAPI.DwmUnregisterThumbnail,@201")
-#pragma comment(linker, "/EXPORT:DwmUpdateThumbnailProperties=DWMAPI.DwmUpdateThumbnailProperties,@202")
-#pragma comment(linker, "/EXPORT:DwmpAllocateSecurityDescriptor=DWMAPI.DwmpAllocateSecurityDescriptor,@136")
-#pragma comment(linker, "/EXPORT:DwmpDxGetWindowSharedSurface=DWMAPI.DwmpDxGetWindowSharedSurface,@100")
-#pragma comment(linker, "/EXPORT:DwmpDxUpdateWindowSharedSurface=DWMAPI.DwmpDxUpdateWindowSharedSurface,@101")
-#pragma comment(linker, "/EXPORT:DwmpDxgiIsThreadDesktopComposited=DWMAPI.DwmpDxgiIsThreadDesktopComposited,@128")
-#pragma comment(linker, "/EXPORT:DwmpEnableDDASupport=DWMAPI.DwmpEnableDDASupport,@143")
-#pragma comment(linker, "/EXPORT:DwmpFreeSecurityDescriptor=DWMAPI.DwmpFreeSecurityDescriptor,@137")
-#pragma comment(linker, "/EXPORT:DwmpGetColorizationParameters=DWMAPI.DwmpGetColorizationParameters,@127")
-#pragma comment(linker, "/EXPORT:DwmpRenderFlick=DWMAPI.DwmpRenderFlick,@135")
-#pragma comment(linker, "/EXPORT:DwmpSetColorizationParameters=DWMAPI.DwmpSetColorizationParameters,@131")
-#pragma comment(linker, "/EXPORT:DwmpUpdateProxyWindowForCapture=DWMAPI.DwmpUpdateProxyWindowForCapture,@183")
-#pragma comment(linker, "/EXPORT:#103=DWMAPI.#103,@103,NONAME")
-#pragma comment(linker, "/EXPORT:#104=DWMAPI.#104,@104,NONAME")
-#pragma comment(linker, "/EXPORT:#105=DWMAPI.#105,@105,NONAME")
-#pragma comment(linker, "/EXPORT:#106=DWMAPI.#106,@106,NONAME")
-#pragma comment(linker, "/EXPORT:#107=DWMAPI.#107,@107,NONAME")
-#pragma comment(linker, "/EXPORT:#108=DWMAPI.#108,@108,NONAME")
-#pragma comment(linker, "/EXPORT:#109=DWMAPI.#109,@109,NONAME")
-#pragma comment(linker, "/EXPORT:#110=DWMAPI.#110,@110,NONAME")
-#pragma comment(linker, "/EXPORT:#112=DWMAPI.#112,@112,NONAME")
-#pragma comment(linker, "/EXPORT:#113=DWMAPI.#113,@113,NONAME")
-#pragma comment(linker, "/EXPORT:#114=DWMAPI.#114,@114,NONAME")
-#pragma comment(linker, "/EXPORT:#124=DWMAPI.#124,@124,NONAME")
-#pragma comment(linker, "/EXPORT:#132=DWMAPI.#132,@132,NONAME")
-#pragma comment(linker, "/EXPORT:#138=DWMAPI.#138,@138,NONAME")
-#pragma comment(linker, "/EXPORT:#139=DWMAPI.#139,@139,NONAME")
-#pragma comment(linker, "/EXPORT:#140=DWMAPI.#140,@140,NONAME")
-#pragma comment(linker, "/EXPORT:#141=DWMAPI.#141,@141,NONAME")
-#pragma comment(linker, "/EXPORT:#142=DWMAPI.#142,@142,NONAME")
-#pragma comment(linker, "/EXPORT:#144=DWMAPI.#144,@144,NONAME")
-#pragma comment(linker, "/EXPORT:#145=DWMAPI.#145,@145,NONAME")
-#pragma comment(linker, "/EXPORT:#146=DWMAPI.#146,@146,NONAME")
-#pragma comment(linker, "/EXPORT:#147=DWMAPI.#147,@147,NONAME")
-#pragma comment(linker, "/EXPORT:#148=DWMAPI.#148,@148,NONAME")
-#pragma comment(linker, "/EXPORT:#150=DWMAPI.#150,@150,NONAME")
-#pragma comment(linker, "/EXPORT:#151=DWMAPI.#151,@151,NONAME")
-#pragma comment(linker, "/EXPORT:#152=DWMAPI.#152,@152,NONAME")
-#pragma comment(linker, "/EXPORT:#153=DWMAPI.#153,@153,NONAME")
-#pragma comment(linker, "/EXPORT:#154=DWMAPI.#154,@154,NONAME")
-#pragma comment(linker, "/EXPORT:#155=DWMAPI.#155,@155,NONAME")
-#pragma comment(linker, "/EXPORT:#157=DWMAPI.#157,@157,NONAME")
-#pragma comment(linker, "/EXPORT:#158=DWMAPI.#158,@158,NONAME")
-#pragma comment(linker, "/EXPORT:#159=DWMAPI.#159,@159,NONAME")
-#pragma comment(linker, "/EXPORT:#160=DWMAPI.#160,@160,NONAME")
-#pragma comment(linker, "/EXPORT:#161=DWMAPI.#161,@161,NONAME")
-#pragma comment(linker, "/EXPORT:#162=DWMAPI.#162,@162,NONAME")
-#pragma comment(linker, "/EXPORT:#163=DWMAPI.#163,@163,NONAME")
-#pragma comment(linker, "/EXPORT:#164=DWMAPI.#164,@164,NONAME")
-#pragma comment(linker, "/EXPORT:#165=DWMAPI.#165,@165,NONAME")
-#pragma comment(linker, "/EXPORT:#166=DWMAPI.#166,@166,NONAME")
-#pragma comment(linker, "/EXPORT:#167=DWMAPI.#167,@167,NONAME")
-#pragma comment(linker, "/EXPORT:#168=DWMAPI.#168,@168,NONAME")
-#pragma comment(linker, "/EXPORT:#169=DWMAPI.#169,@169,NONAME")
-#pragma comment(linker, "/EXPORT:#170=DWMAPI.#170,@170,NONAME")
-#pragma comment(linker, "/EXPORT:#171=DWMAPI.#171,@171,NONAME")
-#pragma comment(linker, "/EXPORT:#172=DWMAPI.#172,@172,NONAME")
-#pragma comment(linker, "/EXPORT:#173=DWMAPI.#173,@173,NONAME")
-#pragma comment(linker, "/EXPORT:#174=DWMAPI.#174,@174,NONAME")
-#pragma comment(linker, "/EXPORT:#175=DWMAPI.#175,@175,NONAME")
-#pragma comment(linker, "/EXPORT:#176=DWMAPI.#176,@176,NONAME")
-#pragma comment(linker, "/EXPORT:#177=DWMAPI.#177,@177,NONAME")
-#pragma comment(linker, "/EXPORT:#178=DWMAPI.#178,@178,NONAME")
-#pragma comment(linker, "/EXPORT:#179=DWMAPI.#179,@179,NONAME")
-#pragma comment(linker, "/EXPORT:#180=DWMAPI.#180,@180,NONAME")
-#pragma comment(linker, "/EXPORT:#181=DWMAPI.#181,@181,NONAME")
-#pragma comment(linker, "/EXPORT:#182=DWMAPI.#182,@182,NONAME")
-#pragma comment(linker, "/EXPORT:#184=DWMAPI.#184,@184,NONAME")
-#pragma comment(linker, "/EXPORT:#185=DWMAPI.#185,@185,NONAME")
-#pragma comment(linker, "/EXPORT:#186=DWMAPI.#186,@186,NONAME")
-#pragma comment(linker, "/EXPORT:#187=DWMAPI.#187,@187,NONAME")
+static HMODULE RealDwm() {
+    if (g_realDwm) return g_realDwm;
+    char dir[MAX_PATH];
+    UINT len = GetSystemDirectoryA(dir, MAX_PATH);
+    if (!len || len >= MAX_PATH) return nullptr;
+    char path[MAX_PATH + 32];
+    lstrcpyA(path, dir);
+    lstrcatA(path, "\\dwmapi.dll");
+    g_realDwm = LoadLibraryExA(path, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!g_realDwm) g_realDwm = LoadLibraryA(path);
+    return g_realDwm;
+}
 
-// Only inject when the host process is steam.exe (case-insensitive).
-// LoadLibraryA itself guarantees that OpenSteamTool.dll's DllMain
-// runs at most once per process, so multiple hijack DLLs can safely
-// call this without additional synchronisation.
+template <typename T>
+static T ResolveDwm(const char* name) {
+    HMODULE h = RealDwm();
+    return h ? reinterpret_cast<T>(GetProcAddress(h, name)) : nullptr;
+}
+
+#define DWM_FWD_HRESULT(name, params, args) \
+extern "C" HRESULT WINAPI name params { \
+    using Fn = HRESULT (WINAPI*) params; \
+    static Fn fn = nullptr; \
+    if (!fn) fn = ResolveDwm<Fn>(#name); \
+    return fn ? fn args : E_NOTIMPL; \
+}
+
+DWM_FWD_HRESULT(DllCanUnloadNow, (), ())
+
+extern "C" HRESULT WINAPI DllGetClassObject(REFCLSID rclsid, REFIID riid, LPVOID* ppv) {
+    using Fn = HRESULT (WINAPI*)(REFCLSID, REFIID, LPVOID*);
+    static Fn fn = nullptr;
+    if (!fn) fn = ResolveDwm<Fn>("DllGetClassObject");
+    return fn ? fn(rclsid, riid, ppv) : E_NOTIMPL;
+}
+
+DWM_FWD_HRESULT(DwmEnableBlurBehindWindow, (HWND hwnd, const void* pBlurBehind), (hwnd, pBlurBehind))
+DWM_FWD_HRESULT(DwmEnableComposition, (UINT uCompositionAction), (uCompositionAction))
+DWM_FWD_HRESULT(DwmEnableMMCSS, (BOOL fEnableMMCSS), (fEnableMMCSS))
+DWM_FWD_HRESULT(DwmExtendFrameIntoClientArea, (HWND hwnd, const void* pMarInset), (hwnd, pMarInset))
+DWM_FWD_HRESULT(DwmFlush, (), ())
+DWM_FWD_HRESULT(DwmGetColorizationColor, (DWORD* pcrColorization, BOOL* pfOpaqueBlend), (pcrColorization, pfOpaqueBlend))
+DWM_FWD_HRESULT(DwmGetCompositionTimingInfo, (HWND hwnd, void* pTimingInfo), (hwnd, pTimingInfo))
+DWM_FWD_HRESULT(DwmGetWindowAttribute, (HWND hwnd, DWORD dwAttribute, PVOID pvAttribute, DWORD cbAttribute), (hwnd, dwAttribute, pvAttribute, cbAttribute))
+DWM_FWD_HRESULT(DwmInvalidateIconicBitmaps, (HWND hwnd), (hwnd))
+DWM_FWD_HRESULT(DwmIsCompositionEnabled, (BOOL* pfEnabled), (pfEnabled))
+DWM_FWD_HRESULT(DwmModifyPreviousDxFrameDuration, (HWND hwnd, INT cRefreshes, BOOL fRelative), (hwnd, cRefreshes, fRelative))
+DWM_FWD_HRESULT(DwmQueryThumbnailSourceSize, (HANDLE hThumbnail, void* pSize), (hThumbnail, pSize))
+DWM_FWD_HRESULT(DwmRegisterThumbnail, (HWND hwndDestination, HWND hwndSource, HANDLE* phThumbnailId), (hwndDestination, hwndSource, phThumbnailId))
+DWM_FWD_HRESULT(DwmSetDxFrameDuration, (HWND hwnd, INT cRefreshes), (hwnd, cRefreshes))
+DWM_FWD_HRESULT(DwmSetIconicLivePreviewBitmap, (HWND hwnd, HBITMAP hbmp, POINT* pptClient, DWORD dwSITFlags), (hwnd, hbmp, pptClient, dwSITFlags))
+DWM_FWD_HRESULT(DwmSetIconicThumbnail, (HWND hwnd, HBITMAP hbmp, DWORD dwSITFlags), (hwnd, hbmp, dwSITFlags))
+DWM_FWD_HRESULT(DwmSetPresentParameters, (HWND hwnd, const void* pPresentParams), (hwnd, pPresentParams))
+DWM_FWD_HRESULT(DwmSetWindowAttribute, (HWND hwnd, DWORD dwAttribute, LPCVOID pvAttribute, DWORD cbAttribute), (hwnd, dwAttribute, pvAttribute, cbAttribute))
+DWM_FWD_HRESULT(DwmUnregisterThumbnail, (HANDLE hThumbnailId), (hThumbnailId))
+DWM_FWD_HRESULT(DwmUpdateThumbnailProperties, (HANDLE hThumbnailId, const void* ptnProperties), (hThumbnailId, ptnProperties))
+
+extern "C" BOOL WINAPI DwmDefWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, LRESULT* plResult) {
+    using Fn = BOOL (WINAPI*)(HWND, UINT, WPARAM, LPARAM, LRESULT*);
+    static Fn fn = nullptr;
+    if (!fn) fn = ResolveDwm<Fn>("DwmDefWindowProc");
+    return fn ? fn(hwnd, msg, wParam, lParam, plResult) : FALSE;
+}
+
+extern "C" BOOL WINAPI DwmpDxgiIsThreadDesktopComposited() {
+    using Fn = BOOL (WINAPI*)();
+    static Fn fn = nullptr;
+    if (!fn) fn = ResolveDwm<Fn>("DwmpDxgiIsThreadDesktopComposited");
+    return fn ? fn() : FALSE;
+}
+
+#define DWM_STUB(name) extern "C" HRESULT WINAPI name() { return E_NOTIMPL; }
+
+DWM_STUB(DwmAttachMilContent)
+DWM_STUB(DwmDetachMilContent)
+DWM_STUB(DwmGetGraphicsStreamClient)
+DWM_STUB(DwmGetGraphicsStreamTransformHint)
+DWM_STUB(DwmGetTransportAttributes)
+DWM_STUB(DwmGetUnmetTabRequirements)
+DWM_STUB(DwmRenderGesture)
+DWM_STUB(DwmShowContact)
+DWM_STUB(DwmTetherContact)
+DWM_STUB(DwmTetherTextContact)
+DWM_STUB(DwmTransitionOwnedWindow)
+DWM_STUB(DwmpAllocateSecurityDescriptor)
+DWM_STUB(DwmpDxGetWindowSharedSurface)
+DWM_STUB(DwmpDxUpdateWindowSharedSurface)
+DWM_STUB(DwmpEnableDDASupport)
+DWM_STUB(DwmpFreeSecurityDescriptor)
+DWM_STUB(DwmpGetColorizationParameters)
+DWM_STUB(DwmpRenderFlick)
+DWM_STUB(DwmpSetColorizationParameters)
+DWM_STUB(DwmpUpdateProxyWindowForCapture)
+
+#define DWM_ORDINAL_STUB(n) extern "C" INT_PTR WINAPI DwmOrdinalStub##n() { return 0; }
+
+DWM_ORDINAL_STUB(103)
+DWM_ORDINAL_STUB(104)
+DWM_ORDINAL_STUB(105)
+DWM_ORDINAL_STUB(106)
+DWM_ORDINAL_STUB(107)
+DWM_ORDINAL_STUB(108)
+DWM_ORDINAL_STUB(109)
+DWM_ORDINAL_STUB(110)
+DWM_ORDINAL_STUB(112)
+DWM_ORDINAL_STUB(113)
+DWM_ORDINAL_STUB(114)
+DWM_ORDINAL_STUB(124)
+DWM_ORDINAL_STUB(132)
+DWM_ORDINAL_STUB(138)
+DWM_ORDINAL_STUB(139)
+DWM_ORDINAL_STUB(140)
+DWM_ORDINAL_STUB(141)
+DWM_ORDINAL_STUB(142)
+DWM_ORDINAL_STUB(144)
+DWM_ORDINAL_STUB(145)
+DWM_ORDINAL_STUB(146)
+DWM_ORDINAL_STUB(147)
+DWM_ORDINAL_STUB(148)
+DWM_ORDINAL_STUB(150)
+DWM_ORDINAL_STUB(151)
+DWM_ORDINAL_STUB(152)
+DWM_ORDINAL_STUB(153)
+DWM_ORDINAL_STUB(154)
+DWM_ORDINAL_STUB(155)
+DWM_ORDINAL_STUB(157)
+DWM_ORDINAL_STUB(158)
+DWM_ORDINAL_STUB(159)
+DWM_ORDINAL_STUB(160)
+DWM_ORDINAL_STUB(161)
+DWM_ORDINAL_STUB(162)
+DWM_ORDINAL_STUB(163)
+DWM_ORDINAL_STUB(164)
+DWM_ORDINAL_STUB(165)
+DWM_ORDINAL_STUB(166)
+DWM_ORDINAL_STUB(167)
+DWM_ORDINAL_STUB(168)
+DWM_ORDINAL_STUB(169)
+DWM_ORDINAL_STUB(170)
+DWM_ORDINAL_STUB(171)
+DWM_ORDINAL_STUB(172)
+DWM_ORDINAL_STUB(173)
+DWM_ORDINAL_STUB(174)
+DWM_ORDINAL_STUB(175)
+DWM_ORDINAL_STUB(176)
+DWM_ORDINAL_STUB(177)
+DWM_ORDINAL_STUB(178)
+DWM_ORDINAL_STUB(179)
+DWM_ORDINAL_STUB(180)
+DWM_ORDINAL_STUB(181)
+DWM_ORDINAL_STUB(182)
+DWM_ORDINAL_STUB(184)
+DWM_ORDINAL_STUB(185)
+DWM_ORDINAL_STUB(186)
+DWM_ORDINAL_STUB(187)
+
 BOOL OpenSteamToolLoad()
 {
     char exePath[MAX_PATH];
@@ -120,11 +167,10 @@ BOOL OpenSteamToolLoad()
         const char* exeName = strrchr(exePath, '\\');
         exeName = exeName ? exeName + 1 : exePath;
         if (_stricmp(exeName, "steam.exe") != 0)
-            return TRUE;   // not Steam — let the proxy load, but don't inject
+            return TRUE;
     }
     return LoadLibraryA("OpenSteamTool.dll") != NULL;
 }
-
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, PVOID pvReserved)
 {
@@ -133,7 +179,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, PVOID pvReserved)
     case DLL_PROCESS_ATTACH:
         {
             DisableThreadLibraryCalls(hModule);
-            if ( !OpenSteamToolLoad() )
+            if (!OpenSteamToolLoad())
                 return FALSE;
             break;
         }
@@ -144,4 +190,3 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, PVOID pvReserved)
     }
     return TRUE;
 }
-
