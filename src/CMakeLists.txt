@@ -139,6 +139,7 @@ add_library(OpenSteamTool SHARED
     Utils/SteamMetadata/ManifestClient.cpp
     Utils/SteamMetadata/PatternLoader.cpp
     Utils/SteamMetadata/RemoteToml.cpp
+    Utils/SteamMetadata/SignatureUpdater.cpp
     Utils/SteamMetadata/StatsClient.cpp
     Utils/SteamMetadata/SteamDiagnostics.cpp
     Utils/SteamStub/SteamStubUnpacker.cpp
